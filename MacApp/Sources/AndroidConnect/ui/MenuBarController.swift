@@ -54,9 +54,10 @@ final class MenuBarController: NSObject {
     private var popoverGlobalMonitor: Any?
     private var popoverLocalMonitor: Any?
 
-    private let discovery  = DeviceDiscovery()
-    private let client     = SocketClient()
-    private let events     = EventClient()
+    private let discovery    = DeviceDiscovery()
+    private let usbDiscovery = USBDiscovery()
+    private let client       = SocketClient()
+    private let events       = EventClient()
 
     private var windowController: MainWindowController?
     private var connectedDevice: AndroidDevice?
@@ -93,10 +94,12 @@ final class MenuBarController: NSObject {
         buildStatusItem()
         buildPopover()
         setupNotifications()
-        discovery.delegate = self
-        client.delegate    = self
-        events.delegate    = self
+        discovery.delegate    = self
+        usbDiscovery.delegate = self
+        client.delegate       = self
+        events.delegate       = self
         discovery.start()
+        usbDiscovery.start()
         setupGlobalDragMonitor()
     }
 
@@ -267,8 +270,10 @@ final class MenuBarController: NSObject {
         batteryLevel    = -1
         if popover.isShown { refreshPopover() }
         discovery.stop()
+        usbDiscovery.stop()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.discovery.start()
+            self?.usbDiscovery.start()
         }
     }
 
@@ -397,6 +402,7 @@ extension MenuBarController: SocketClientDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             self?.discovery.stop(); self?.discovery.start()
+            self?.usbDiscovery.stop(); self?.usbDiscovery.start()
         }
     }
 
