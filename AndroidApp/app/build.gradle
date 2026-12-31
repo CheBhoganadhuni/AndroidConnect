@@ -1,38 +1,56 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
     namespace 'com.connect.androidconnect'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.connect.androidconnect"
         minSdk 26
-        targetSdk 34
-        versionCode 6
-        versionName "1.7.9"
+        targetSdk 35
+        versionCode 7
+        versionName "2.0.0"
+        if (project.hasProperty('pretendVersion')) versionName project.pretendVersion
     }
 
-    buildFeatures {
-        viewBinding true
-        buildConfig true
+    buildTypes {
+        debug {
+            // Lets the updater be tried against a pretend release: -PupdateUrl=… -PpretendVersion=1.9.9
+            buildConfigField 'String', 'UPDATE_URL', "\"${project.findProperty('updateUrl') ?: 'https://api.github.com/repos/CheBhoganadhuni/AndroidConnect/releases/latest'}\""
+        }
+        release {
+            buildConfigField 'String', 'UPDATE_URL', '"https://api.github.com/repos/CheBhoganadhuni/AndroidConnect/releases/latest"'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Every earlier release was signed with this key. Changing it would stop existing
+            // users from updating, so keep a backup of ~/.android/debug.keystore.
+            signingConfig signingConfigs.debug
+        }
     }
+
+    buildFeatures { compose true; buildConfig true }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = '17'
-    }
+    kotlinOptions { jvmTarget = '17' }
+    lint { disable 'GradleDependency', 'AndroidGradlePluginVersion' }
 }
 
 dependencies {
-    implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.core:core-ktx:1.15.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

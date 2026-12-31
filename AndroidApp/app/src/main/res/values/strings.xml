@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Android Connect</string>
-    <string name="accessibility_service_description">Android Connect uses this service to read clipboard changes in the background and sync them to your Mac in real time.</string>
+    <string name="send_to_mac">Send to Mac</string>
+    <string name="send_clipboard">Send clipboard</string>
+    <string name="auto_clipboard">Android Connect automatic clipboard</string>
+    <string name="accessibility_service_description">Sends text to your Mac when you tap Copy or Cut. It only looks at the label of the button you tap, and does nothing while no Mac is connected. Everything else in Android Connect works without it.</string>
 </resources>

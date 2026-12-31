@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Test builds may fetch a pretend update from this computer over plain http. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

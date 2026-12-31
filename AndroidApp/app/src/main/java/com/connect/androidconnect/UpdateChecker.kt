@@ -1,5 +1,6 @@
 package com.connect.androidconnect
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -16,16 +17,14 @@ import org.json.JSONObject
 //
 // Publishing an Android update:
 //   1. Bump versionCode + versionName in app/build.gradle
-//   2. Build release APK (or debug for now): bash build_apk.sh
-//   3. gh release create v<X.Y.Z> app-debug.apk --title "v<X.Y.Z>" --notes "..."
-//      (name the asset something like AndroidConnect-v1.0.1.apk so we find it by .apk suffix)
+//   2. Build the release APK: bash build_apk.sh
+//   3. Attach AndroidConnect-v<X.Y.Z>.apk to the GitHub release (found by its .apk suffix)
 //   4. Users tap "Update" in the app → system installer handles the rest.
 
 object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
-    private const val API =
-        "https://api.github.com/repos/CheBhoganadhuni/AndroidConnect/releases/latest"
+    private const val API = BuildConfig.UPDATE_URL
 
     /** Silent auto-check on launch — only shows dialog when an update is found. */
     fun checkOnce(context: Context) = check(context, silent = true)
@@ -90,7 +89,11 @@ object UpdateChecker {
         }.start()
     }
 
+    /** The user may have left the screen while the check ran. */
+    private fun gone(context: Context) = (context as? Activity)?.let { it.isFinishing || it.isDestroyed } ?: true
+
     private fun showInfo(context: Context, title: String, message: String) {
+        if (gone(context)) return
         AlertDialog.Builder(context)
             .setTitle(title)
             .setMessage(message)
@@ -99,6 +102,7 @@ object UpdateChecker {
     }
 
     private fun showUpdateDialog(context: Context, tag: String, apkUrl: String) {
+        if (gone(context)) return
         AlertDialog.Builder(context)
             .setTitle("Update available: $tag")
             .setMessage("A new version of Android Connect is available. Download and install now?")
@@ -124,17 +128,13 @@ object UpdateChecker {
                 }
 
                 Handler(Looper.getMainLooper()).post {
-                    progress.dismiss()
+                    if (!gone(context)) progress.dismiss()
                     launchInstaller(context, dest)
                 }
             } catch (e: Exception) {
                 Handler(Looper.getMainLooper()).post {
-                    progress.dismiss()
-                    AlertDialog.Builder(context)
-                        .setTitle("Download failed")
-                        .setMessage(e.message ?: "Unknown error")
-                        .setPositiveButton("OK", null)
-                        .show()
+                    if (!gone(context)) progress.dismiss()
+                    showInfo(context, "Download failed", e.message ?: "Unknown error")
                 }
             }
         }.start()

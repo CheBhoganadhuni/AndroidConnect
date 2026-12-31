@@ -19,3 +19,6 @@ AndroidConnect-v*.zip
 .idea/
 *.iml
 AndroidConnect.app/
+
+dist/
+old-builds/

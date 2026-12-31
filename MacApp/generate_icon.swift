@@ -1,4 +1,5 @@
 #!/usr/bin/env swift
+/// Draws the version 1 icon. Version 2 uses branding/icon.svg, so running this would overwrite it.
 /// Generates AppIcon.icns for the Android Connect Mac app.
 /// Run once from project root: swift MacApp/generate_icon.swift
 /// Output: MacApp/Resources/AppIcon.icns

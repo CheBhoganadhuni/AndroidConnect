@@ -1,86 +1,25 @@
-# Connection Troubleshooting — Android Connect
+# Troubleshooting
 
-## How the connection works
+**The Mac keeps looking for the phone**
+- Both apps must be version 2 or newer, and the phone app must be switched on.
+- Both must be on the same network. Guest, office and college Wi-Fi often stop devices from seeing each other. The phone's hotspot always avoids this.
+- On the Mac, check System Settings > Privacy & Security > Local Network > Android Connect.
+- A VPN on either side can get in the way. Try with it off.
 
-1. **Android side** — `ConnectService` starts two TCP servers and registers an mDNS service:
-   - Port `58000` — command/response socket (Mac → Android requests)
-   - Port `58001` — push event channel (Android → Mac notifications)
-   - mDNS service type: `_androidconnect._tcp.` advertised via Android NSD
+**It disconnects when the phone's screen is off**
+Tap **Allow** next to **Stay connected** in the phone app. On Realme, Oppo, OnePlus, Xiaomi and Vivo, also allow auto-launch and background activity for Android Connect in the phone's battery settings.
 
-2. **Mac side** — `DeviceDiscovery` browses for `_androidconnect._tcp.` on the local network. When found, `SocketClient` connects to port 58000 and `EventClient` connects to port 58001.
+**"Needs to allow this Mac again"**
+The Mac was removed on the phone, or the phone app was reinstalled. Click Connect and allow it again.
 
----
+**"Another Mac is connected"**
+The phone links to one Mac at a time. Disconnect the other one first.
 
-## Issue encountered: Phone in hotspot mode
+**No notifications on the Mac**
+Turn on **Show notifications on Mac** in the phone app, check System Settings > Notifications > Android Connect on the Mac, then try the `codesign` command in the README.
 
-### Symptom
-Both apps running, both "searching for device", never connect.
+**Transfers are slow**
+Hotspots often use the crowded 2.4 GHz band. Set the hotspot to 5 GHz in the phone's hotspot settings.
 
-### Diagnosis steps
-
-```bash
-# 1. Check if mDNS is advertising at all
-dns-sd -B _androidconnect._tcp local.
-# → Returned nothing
-
-# 2. Check Android's network state
-adb shell ip route
-adb shell dumpsys wifi | grep -E "curState|mWifiInfo"
-# → curState=DisconnectedState  (WiFi off)
-# → ap0: 10.164.174.96          (hotspot interface active)
-
-# 3. Confirm ports are actually reachable
-nc -z -w3 10.164.174.96 58000   # → succeeded
-nc -z -w3 10.164.174.96 58001   # → succeeded
-```
-
-### Root cause
-Android's NSD (Network Service Discovery) registers mDNS on `wlan0` — the WiFi client interface. When the phone is in **hotspot mode** with WiFi off, `wlan0` is down. NSD never advertises on `ap0` (the hotspot interface), so the Mac's mDNS browser finds nothing — even though both devices are on the same subnet and the ports are fully reachable.
-
-### Fix
-Added a **5-second gateway fallback** to `DeviceDiscovery.swift` ([MacApp/Sources/AndroidConnect/network/DeviceDiscovery.swift](MacApp/Sources/AndroidConnect/network/DeviceDiscovery.swift)).
-
-When the Mac is connected to the phone's hotspot, the **default gateway IS the phone** (e.g. `10.164.174.96`). If mDNS finds nothing in 5 seconds, the app reads the gateway from `route -n get default` and probes port 58000 directly.
-
-```swift
-// fires 5s after start() if mDNS hasn't found anything
-fallbackTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { [weak self] _ in
-    self?.tryGatewayFallback()
-}
-
-private func tryGatewayFallback() {
-    guard let gw = defaultGateway() else { return }
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-        let fd = MessageProtocol.connectSocket(host: gw, port: MessageProtocol.port)
-        guard fd >= 0 else { return }
-        Darwin.close(fd)
-        let device = AndroidDevice(name: "Android", host: gw, port: Int(MessageProtocol.port))
-        DispatchQueue.main.async { self?.delegate?.discoveryFound(device) }
-    }
-}
-```
-
-mDNS still runs in parallel — if mDNS responds first (normal WiFi scenario), it cancels the fallback timer and mDNS takes priority.
-
----
-
-## Other things to check if not connecting
-
-| Check | How |
-|---|---|
-| Android service running? | Look for persistent "Waiting for Mac…" notification on phone |
-| Same network? | Mac and phone must be on the same subnet (WiFi or hotspot) |
-| Firewall blocking? | `sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add <binary>` |
-| Fresh install didn't auto-start service | Open the Android app manually after `adb install` |
-
-## Rebuild after any code change
-
-```bash
-# Android
-bash build_apk.sh
-adb install AndroidApp/app/build/outputs/apk/debug/app-debug.apk
-
-# Mac
-bash build_mac.sh
-open AndroidConnect.app
-```
+**A banking or UPI app complains**
+Turn off **Automatic clipboard**. Nothing else in the app uses accessibility.

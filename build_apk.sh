@@ -1,22 +1,16 @@
 #!/bin/bash
-# Builds the Android APK without opening Android Studio
-# Run this from Terminal: bash build_apk.sh
+# Builds the Android app ready to attach to a GitHub release. It lands in dist/.
+# The version comes from AndroidApp/app/build.gradle.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+source "$ROOT/scripts/java_home.sh"
+VERSION="$(sed -n 's/.*versionName "\(.*\)".*/\1/p' "$ROOT/AndroidApp/app/build.gradle")"
 
-GRADLE=~/.gradle/wrapper/dists/gradle-8.4-bin/1w5dpkrfk8irigvoxmyhowfim/gradle-8.4/bin/gradle
-PROJECT=~/Projects/Android_Connect/AndroidApp
-APK_OUT=~/Projects/Android_Connect/AndroidApp/app/build/outputs/apk/debug/app-debug.apk
-
-echo "Building Android Connect APK..."
-cd "$PROJECT"
-"$GRADLE" assembleDebug --no-daemon
-
-if [ $? -eq 0 ]; then
-    echo ""
-    echo "✓ Build successful!"
-    echo "  APK: $APK_OUT"
-    echo ""
-    echo "  → AirDrop it to your phone, or run:"
-    echo "  adb install $APK_OUT"
-else
-    echo "✗ Build failed"
-fi
+echo "Building Android Connect $VERSION for Android…"
+cd "$ROOT/AndroidApp"
+./gradlew testDebugUnitTest assembleRelease
+mkdir -p "$ROOT/dist"
+APK="$ROOT/dist/AndroidConnect-v$VERSION.apk"
+cp app/build/outputs/apk/release/app-release.apk "$APK"
+echo "Done:"
+echo "  $APK"

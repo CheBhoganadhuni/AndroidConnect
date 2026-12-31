@@ -6,8 +6,10 @@
     <string>Android Connect</string>
     <key>CFBundleIdentifier</key>
     <string>com.connect.androidconnect</string>
+    <key>CFBundleShortVersionString</key>
+    <string>2.0.0</string>
     <key>CFBundleVersion</key>
-    <string>1.0</string>
+    <string>2.0.0</string>
     <key>CFBundleExecutable</key>
     <string>AndroidConnect</string>
     <key>CFBundlePackageType</key>
@@ -24,5 +26,11 @@
     <string>AppIcon</string>
     <key>CFBundleIconName</key>
     <string>AppIcon</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Android Connect finds your phone on this network to share files, notifications and clipboard text.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_androidconnect2._tcp</string>
+    </array>
 </dict>
 </plist>

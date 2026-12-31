@@ -3,15 +3,12 @@ package com.connect.androidconnect
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.connect.androidconnect.service.ConnectService
+import com.connect.androidconnect.bridge.BridgeService
+import com.connect.androidconnect.bridge.Prefs
 
-// Fires on every device boot — silently starts the background service.
-// User never needs to open the app again after first setup.
+/** Brings the bridge back after a restart or an app update, if the user had left it on. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == "android.intent.action.QUICKBOOT_POWERON") {
-            context.startForegroundService(Intent(context, ConnectService::class.java))
-        }
+        if (Prefs(context).enabled) runCatching { BridgeService.start(context) }
     }
 }
