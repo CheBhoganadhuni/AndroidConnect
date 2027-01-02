@@ -28,6 +28,7 @@ class TestPhone(val root: File, private val state: File, port: Int = 0, @Volatil
     override val deviceId = "test-phone-0001"
     override val deviceName = "Test Phone"
     override val model = "JVM"
+    override val hardwareId = "test-hardware"
     override fun askToPair(request: PairRequest, answer: CompletableFuture<Boolean>) { pairs.add(request); allow?.let { answer.complete(it) } }
     override fun onConnected(macId: String, macName: String) { connected = macName }
     override fun onDisconnected() { connected = null }

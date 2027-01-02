@@ -1,5 +1,8 @@
 package com.connect.androidconnect.bridge
 
+import android.annotation.SuppressLint
+import com.connect.androidconnect.core.sha256
+import com.connect.androidconnect.core.hex
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,6 +57,12 @@ class BridgeService : Service(), BridgeHost {
 
     override val deviceId get() = prefs.deviceId
     override val model: String get() = Build.MODEL
+    // ANDROID_ID survives a reinstall and is different for every app, so it can't be used to track anyone.
+    override val hardwareId: String by lazy {
+        @SuppressLint("HardwareIds")
+        val id = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+        if (id.isEmpty()) "" else sha256("android-connect:$id".toByteArray()).hex()
+    }
     override val deviceName: String
         get() = Settings.Global.getString(contentResolver, "device_name")?.takeIf { it.isNotBlank() } ?: Build.MODEL
 

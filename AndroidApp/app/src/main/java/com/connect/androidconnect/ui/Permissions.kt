@@ -40,6 +40,8 @@ object Permissions {
     fun openReadNotifications(c: Context) = open(c, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     fun openAccessibility(c: Context) = open(c, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     fun openAppNotifications(c: Context) = open(c, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
+    /** Android only lets the user turn this off, in its own list. */
+    fun openBattery(c: Context) = open(c, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     @SuppressLint("BatteryLife")
     fun askBackground(c: Context) = open(c, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg(c)))
 }

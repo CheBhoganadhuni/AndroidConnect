@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-public struct PhoneInfo: Sendable { public let id: String, name: String, model: String }
+public struct PhoneInfo: Sendable { public let id: String, name: String, model: String; let hardwareId: String? }
 
 /// A live, trusted connection to one phone.
 public final class PhoneLink: @unchecked Sendable {
@@ -30,7 +30,8 @@ public final class PhoneLink: @unchecked Sendable {
         defer { c.close() }
         return info(try await c.ask(hello("probe", store), timeout: 2.5))
     }
-    private static func info(_ j: JSON) -> PhoneInfo { .init(id: j.string("id"), name: j.string("name"), model: j.string("model")) }
+    private static func info(_ j: JSON) -> PhoneInfo { .init(id: j.string("id"), name: j.string("name"), model: j.string("model"),
+        hardwareId: j.string("hardwareId").isEmpty ? nil : j.string("hardwareId")) }
 
     /// Asks the phone's owner to allow this Mac. `showCode` gets the digits that must match the phone's.
     public static func pair(_ endpoint: NWEndpoint, store: PairedPhones, showCode: @escaping @Sendable (String) -> Void) async throws -> PairedPhone {
@@ -46,7 +47,7 @@ public final class PhoneLink: @unchecked Sendable {
         showCode(pairCode(fingerprint: c.fingerprint, mac: mine, phone: theirs, macId: store.macId))
         let reply = try await c.limited(75) { try await c.answer() }
         let about = info(reply)
-        let phone = PairedPhone(id: about.id, name: about.name, token: reply.string("token"), fingerprint: c.fingerprint, lastHost: c.remoteHost)
+        let phone = PairedPhone(id: about.id, name: about.name, token: reply.string("token"), fingerprint: c.fingerprint, lastHost: c.remoteHost, hardwareId: about.hardwareId)
         store.save(phone)
         return phone
     }
@@ -64,6 +65,7 @@ public final class PhoneLink: @unchecked Sendable {
             let about = info(try await c.ask(hello("control", store, token: paired.token), timeout: 8))
             var phone = paired
             phone.name = about.name; phone.lastHost = c.remoteHost ?? paired.lastHost
+            phone.hardwareId = about.hardwareId ?? paired.hardwareId
             store.save(phone)
             return PhoneLink(control: c, phone: phone, info: about, endpoint: endpoint, store: store)
         } catch { c.close(); throw error }

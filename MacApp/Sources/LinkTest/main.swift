@@ -135,6 +135,21 @@ check("a removed Mac is locked out", await fails("unpaired") { _ = try await Pho
 phone.tell("stop"); try FileManager.default.removeItem(at: work.appendingPathComponent("state")); phone.tell("start")
 do { _ = try await PhoneLink.connect(store.all[0], at: at, store: store); check("an imposter is spotted", false) }
 catch { check("an imposter is spotted", error as? BridgeError == .wrongPhone) }
+// The phone app is reinstalled, so the same phone comes back with a new id
+let before = work.appendingPathComponent("reinstall")
+func savedAs(_ hardware: String) async throws -> Int {
+    try? FileManager.default.removeItem(at: before)
+    _ = try await PhoneLink.pair(at, store: PairedPhones(folder: before)) { _ in }
+    let file = before.appendingPathComponent("paired-phones.json")
+    let text = try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: "test-phone-0001", with: "id-before-reinstall").replacingOccurrences(of: "test-hardware", with: hardware)
+    try text.write(to: file, atomically: true, encoding: .utf8)
+    let again = PairedPhones(folder: before)
+    _ = try await PhoneLink.pair(at, store: again) { _ in }
+    return again.all.count
+}
+check("a reinstalled phone replaces its old entry", try await savedAs("test-hardware") == 1)
+check("a different phone with the same name is kept", try await savedAs("other-hardware") == 2)
+
 phone.tell("quit")
 print(failures == 0 ? "All passed" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

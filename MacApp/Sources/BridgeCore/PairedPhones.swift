@@ -6,6 +6,8 @@ public struct PairedPhone: Codable, Identifiable, Hashable, Sendable {
     let token: String
     let fingerprint: Data
     var lastHost: String?
+    /// Survives a reinstall of the phone app, unlike `id`.
+    var hardwareId: String?
 }
 
 /// Remembers which phones said yes. Stored in a file only this user can read. The Keychain would
@@ -28,7 +30,7 @@ public final class PairedPhones: @unchecked Sendable {
     public func find(_ id: String) -> PairedPhone? { all.first { $0.id == id } }
 
     func save(_ phone: PairedPhone) {
-        lock.withLock { saved.phones.removeAll { $0.id == phone.id }; saved.phones.insert(phone, at: 0); write() }
+        lock.withLock { saved.phones.removeAll { $0.id == phone.id || ($0.hardwareId != nil && $0.hardwareId == phone.hardwareId) }; saved.phones.insert(phone, at: 0); write() }
     }
     public func forget(_ id: String) { lock.withLock { saved.phones.removeAll { $0.id == id }; write() } }
 

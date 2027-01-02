@@ -121,7 +121,9 @@ fun HomeScreen() {
                 "Sends whatever you copy, from any app. Uses accessibility access, which some banking and UPI apps refuse to run with.", auto) {
                 Permissions.openAccessibility(context)
             }
-            if (!background) SetupRow(Icons.Rounded.BatteryChargingFull, "Stay connected", "Stops the phone closing the link to save battery") { Permissions.askBackground(context) }
+            SwitchRow(Icons.Rounded.BatteryChargingFull, "Stay connected", "Keeps the link alive while your screen is off.", background) { on ->
+                if (on) Permissions.askBackground(context) else Permissions.openBattery(context)
+            }
         }
 
         Text("Without automatic clipboard, select text and choose Send to Mac, or use the Quick Settings tile. Text copied on your Mac always arrives here by itself.",

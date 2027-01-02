@@ -33,6 +33,8 @@ interface BridgeHost {
     val deviceId: String
     val deviceName: String
     val model: String
+    /** Stays the same when the app is reinstalled, so a Mac can tell it already knows this phone. */
+    val hardwareId: String
     /** Shows "Allow this Mac?" and completes [answer]. The server cancels it if the Mac gives up. */
     fun askToPair(request: PairRequest, answer: CompletableFuture<Boolean>)
     fun onConnected(macId: String, macName: String)
@@ -158,6 +160,8 @@ class BridgeServer(
     }
 
     private fun about() = Wire.ok().put("id", host.deviceId).put("name", host.deviceName).put("model", host.model)
+    /** Only for a Mac the owner has allowed. */
+    private fun aboutForTrusted() = about().put("hardwareId", host.hardwareId)
 
     // MARK: Pairing
 
@@ -186,7 +190,7 @@ class BridgeServer(
             host.askToPair(PairRequest(macId, macName, pairCode(identity.fingerprint, theirs, mine, macId)), answer)
             val allowed = runCatching { answer.get(PAIR_TIMEOUT, TimeUnit.SECONDS) }.getOrElse { answer.complete(false); false }
             if (allowed) {
-                Wire.write(out, about().put("token", trust.trust(macId, macName)))
+                Wire.write(out, aboutForTrusted().put("token", trust.trust(macId, macName)))
             } else {
                 lastDenied = System.currentTimeMillis()
                 Wire.write(out, Wire.error("denied", "The phone didn't allow the connection"))
@@ -219,7 +223,7 @@ class BridgeServer(
         raw.soTimeout = CONTROL_TIMEOUT
         var writer: java.util.concurrent.Future<*>? = null
         try {
-            Wire.write(out, about().put("volumes", files.volumesJson()))
+            Wire.write(out, aboutForTrusted().put("volumes", files.volumesJson()))
             writer = pool.submit { session.writeLoop() }
             // Announced under a lock, so an old session ending can't be reported after its replacement began.
             synchronized(control) { if (control.get() === session) host.onConnected(macId, macName) }
@@ -253,7 +257,7 @@ class BridgeServer(
     private fun handle(req: JSONObject, input: DataInputStream, out: DataOutputStream) {
         val limit = req.optInt("limit", 200).coerceIn(1, 5000)
         when (req.optString("op")) {
-            "info" -> Wire.write(out, about().put("volumes", files.volumesJson()))
+            "info" -> Wire.write(out, aboutForTrusted().put("volumes", files.volumesJson()))
             "list" -> Wire.write(out, files.list(req.getString("path")))
             "tree" -> Wire.write(out, files.tree(req.getString("path")))
             "recent" -> Wire.write(out, Wire.ok().put("items", files.array(files.index.recent(limit))))
