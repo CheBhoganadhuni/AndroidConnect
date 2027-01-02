@@ -24,6 +24,7 @@ import BridgeCore
         case "send": model.send([URL(fileURLWithPath: arg)])
         case "sendmany": model.send(arg.split(separator: "|").map { URL(fileURLWithPath: String($0)) })
         case "save": let f = arg.split(separator: "|").map(String.init); model.transfers.save([RemoteFile(name: (f[0] as NSString).lastPathComponent, path: f[0], isFolder: f[1] == "dir", size: Int64(f[1]) ?? 0, modified: Date(timeIntervalSince1970: 0))], to: URL(fileURLWithPath: f[2]))
+        case "open": if let f = model.recents.first(where: { $0.kind == .image }) { model.open(f) }
         case "cancel": model.transfers.active.forEach(model.transfers.cancel)
         case "disconnect": model.disconnect()
         case "resume": model.resume()

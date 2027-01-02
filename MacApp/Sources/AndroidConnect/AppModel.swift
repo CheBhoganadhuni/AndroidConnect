@@ -265,10 +265,17 @@ import Network
     var inbox: String { (volumes.first?.path ?? "/storage/emulated/0") + "/AndroidConnect" }
     func send(_ urls: [URL]) { transfers.send(urls, to: inbox) }
 
-    /// Fetches a file to a temporary place and opens it, leaving nothing in Downloads.
+    /// Saves a file to the user's folder and opens it from there. If it was saved before and hasn't changed, opens that copy.
     func open(_ file: RemoteFile) {
-        fetch(file) { if let url = $0 { NSWorkspace.shared.open(url) } }
+        let saved = settings.saveFolder.appendingPathComponent(TransferCenter.safe(file.name))
+        if let v = try? saved.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]), v.fileSize.map(Int64.init) == file.size,
+           let date = v.contentModificationDate, abs(date.timeIntervalSince(file.modified)) < 2 {
+            NSWorkspace.shared.open(saved); return
+        }
+        guard link != nil else { return }
+        transfers.save([file]) { if let url = $0.results.first { NSWorkspace.shared.open(url) } }
     }
+    /// Fetches a file to a temporary place, for dragging it out to Finder.
     func fetch(_ file: RemoteFile, then: @escaping (URL?) -> Void) {
         guard link != nil else { return then(nil) }
         transfers.save([file], to: Self.quickLook.appendingPathComponent(UUID().uuidString, isDirectory: true)) { then($0.results.first) }
