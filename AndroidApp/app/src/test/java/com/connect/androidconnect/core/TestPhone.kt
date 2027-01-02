@@ -35,5 +35,6 @@ class TestPhone(val root: File, private val state: File, port: Int = 0, @Volatil
     override fun onEvent(event: JSONObject) { events.add(event); if (event.optString("type") == "echo") server.push(event) }
     override fun onProgress(progress: Progress) {}
     override fun shared(id: String) = shares[id]
+    override fun wallpaper(have: Int) = Wallpaper(7, if (have == 7) ByteArray(0) else "picture".toByteArray())
     override fun log(message: String) { println("phone: $message") }
 }

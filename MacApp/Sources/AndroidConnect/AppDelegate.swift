@@ -9,6 +9,7 @@ import Combine
     private let popover = NSPopover()
     private var browser: NSWindow?, settings: NSWindow?
     private let banner = BannerPanel()
+    private var dropArea: DropArea!
     private var watching = Set<AnyCancellable>()
     #if DEBUG
     private var driver: DebugDriver?
@@ -31,7 +32,11 @@ import Combine
             guard let self, self.model.link != nil else { self?.showPopover(); return }
             self.model.send(urls); self.showPopover()
         }
+        target.onHover = { [weak self] in self?.item.button?.highlight($0) }
         item.button!.addSubview(target)
+        dropArea = DropArea(icon: { [weak self] in self?.item.button?.window },
+                            ready: { [weak self] in self?.model.phase == .connected && self?.popover.isShown == false },
+                            send: { [weak self] urls in self?.model.send(urls); self?.showPopover() })
         item.button!.target = self; item.button!.action = #selector(togglePopover)
         item.button!.setAccessibilityLabel("Android Connect")
 
@@ -54,6 +59,7 @@ import Combine
             switch what {
             case "browser": if browser?.isVisible != true { showBrowser() }; return browser?.contentView?.superview
             case "settings": if settings?.isVisible != true { showSettings() }; return settings?.contentView?.superview
+            case "drop": dropArea.open(); return NSApp.windows.last { $0.level == .statusBar && $0.frame.width == 300 }?.contentView
             default: showPopover(); return popover.contentViewController?.view
             }
         }
@@ -116,7 +122,11 @@ import Combine
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
         popover.contentViewController?.view.window?.makeKey()
+        unfocus(popover.contentViewController?.view.window)
+        model.refreshWallpaper()
     }
+    /// macOS outlines the first control when a window opens, as if it were chosen. Tab still brings the outline back.
+    private func unfocus(_ w: NSWindow?) { DispatchQueue.main.async { w?.makeFirstResponder(nil) } }
 
     private func show(_ b: AppModel.Banner) {
         guard !popover.isShown, let window = item.button?.window else { return }
@@ -160,6 +170,7 @@ import Combine
             settings = w
         }
         present(settings!)
+        unfocus(settings)
     }
     private func present(_ w: NSWindow) {
         w.isReleasedWhenClosed = false; w.delegate = self
@@ -190,19 +201,9 @@ import Combine
 }
 
 /// Sits over the menu bar icon so files can be dropped straight onto it.
-private final class StatusDropView: NSView {
-    var onClick: (() -> Void)?, onDrop: (([URL]) -> Void)?
-    override init(frame: NSRect) { super.init(frame: frame); registerForDraggedTypes([.fileURL]) }
-    required init?(coder: NSCoder) { nil }
+private final class StatusDropView: FileDropView {
+    var onClick: (() -> Void)?
     override func mouseDown(with e: NSEvent) { onClick?() }
-    override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation { (superview as? NSStatusBarButton)?.highlight(true); return .copy }
-    override func draggingExited(_ s: NSDraggingInfo?) { (superview as? NSStatusBarButton)?.highlight(false) }
-    override func draggingEnded(_ s: NSDraggingInfo) { (superview as? NSStatusBarButton)?.highlight(false) }
-    override func performDragOperation(_ s: NSDraggingInfo) -> Bool {
-        let urls = s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        guard !urls.isEmpty else { return false }
-        onDrop?(urls); return true
-    }
 }
 
 /// A small message that drops down from the menu bar icon and leaves by itself.

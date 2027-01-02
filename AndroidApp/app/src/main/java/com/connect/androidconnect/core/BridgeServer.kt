@@ -24,6 +24,9 @@ import javax.net.ssl.SSLSocket
 /** Something the user shared from another app, waiting for the Mac to fetch it. */
 class Shared(val name: String, val size: Long, val open: () -> InputStream)
 
+/** The home screen picture as a small JPEG. [id] changes when the user picks another one. */
+class Wallpaper(val id: Int, val jpeg: ByteArray)
+
 data class PairRequest(val macId: String, val macName: String, val code: String)
 
 data class Progress(val id: Long, val name: String, val toPhone: Boolean, val done: Long, val total: Long, val finished: Boolean, val failed: Boolean = false)
@@ -42,6 +45,8 @@ interface BridgeHost {
     fun onEvent(event: JSONObject)
     fun onProgress(progress: Progress)
     fun shared(id: String): Shared?
+    /** Null if the phone has none to show, such as a live wallpaper, or won't let it be read. */
+    fun wallpaper(have: Int): Wallpaper?
     fun log(message: String)
 }
 
@@ -268,6 +273,11 @@ class BridgeServer(
                 val jpeg = files.index.thumbnail(files.resolve(req.getString("path")), req.optInt("size", 256).coerceIn(64, 1024))
                     ?: throw BridgeException("no_thumb", "No preview")
                 out.writeHeader(Wire.ok().put("size", jpeg.size)); out.write(jpeg); out.flush()
+            }
+            "wallpaper" -> {
+                // An empty picture means the Mac already has the current one.
+                val w = host.wallpaper(req.optInt("have", -1)) ?: throw BridgeException("no_wallpaper", "No wallpaper to show")
+                out.writeHeader(Wire.ok().put("id", w.id).put("size", w.jpeg.size)); out.write(w.jpeg); out.flush()
             }
             "get" -> send(req, out)
             "put" -> receive(req, input, out)

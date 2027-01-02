@@ -36,6 +36,7 @@ import com.connect.androidconnect.core.PairRequest
 import com.connect.androidconnect.core.PhoneFiles
 import com.connect.androidconnect.core.Progress
 import com.connect.androidconnect.core.Shared
+import com.connect.androidconnect.core.Wallpaper
 import com.connect.androidconnect.core.Wire
 import com.connect.androidconnect.service.NotificationService
 import org.json.JSONArray
@@ -260,6 +261,8 @@ class BridgeService : Service(), BridgeHost {
         contentResolver.openInputStream(uri)!!.use { i -> copy.outputStream().use { i.copyTo(it) } }
         return Shared(name, copy.length()) { copy.inputStream() }
     }
+
+    override fun wallpaper(have: Int): Wallpaper? = HomeWallpaper.read(this, have)
 
     // MARK: Staying awake, only while a transfer runs
 

@@ -156,6 +156,18 @@ public final class PhoneLink: @unchecked Sendable {
         }
     }
 
+    /// The phone's home screen picture. `data` is nil if `have` is still the current one. Throws if there's nothing to show.
+    public func wallpaper(have: Int) async throws -> (id: Int, data: Data?) {
+        try await previews.use { c in
+            try await c.limited(20) {
+                let head = try await c.ask(["op": "wallpaper", "have": have])
+                let count = Int(head.int64("size"))
+                guard (0...4_000_000).contains(count) else { throw BridgeError.badReply }
+                return (Int(head.int64("id")), count == 0 ? nil : try await c.read(exactly: count))
+            }
+        }
+    }
+
     // MARK: Transfers
 
     public typealias ProgressHandler = @Sendable (_ done: Int64, _ total: Int64) -> Void

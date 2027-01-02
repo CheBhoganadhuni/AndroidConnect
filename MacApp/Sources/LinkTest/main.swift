@@ -107,6 +107,8 @@ try await Task.sleep(nanoseconds: 400_000_000)
 check("clipboard text arrives", got.v.contains { if case .clipboard("héllo 👋") = $0 { return true }; return false })
 let shareOut = mac.appendingPathComponent("shared")
 if case .shared(let items)? = got.v.last { _ = try await link.download("share:" + items[0].id, into: shareOut) { _, _ in } }
+let wall = try? await link.wallpaper(have: -1), again = try? await link.wallpaper(have: 7)
+check("the wallpaper arrives, and only once", wall?.data == Data("picture".utf8) && wall?.id == 7 && again?.id == 7 && again?.data == nil)
 check("a shared file can be fetched", (try? String(contentsOf: shareOut, encoding: .utf8)) == "hello")
 link.sendClipboard("from the mac"); try await Task.sleep(nanoseconds: 300_000_000)
 check("clipboard text reaches the phone", phone.tell("events", wait: "EVENTS").contains("from the mac"))

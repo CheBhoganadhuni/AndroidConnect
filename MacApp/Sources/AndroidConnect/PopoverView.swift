@@ -46,7 +46,7 @@ struct PopoverView: View {
     private var connected: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                PhoneArt(lit: true)
+                PhoneArt(lit: true, wallpaper: model.wallpaper)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.phoneName).font(.title3.weight(.semibold)).lineLimit(1)
                     Label(model.route == .usb ? "Connected by cable" : "Connected", systemImage: "checkmark.circle.fill")
@@ -174,10 +174,12 @@ private struct PairingCard: View {
 
 // MARK: Pieces
 
-/// A little drawn phone: lit when connected, with rings while searching.
+/// A little drawn phone: when connected it shows the phone's own wallpaper, or the logo. Rings while searching.
 struct PhoneArt: View {
     var lit: Bool
     var searching = false
+    var wallpaper: NSImage?
+    private static let logo = Bundle.main.image(forResource: "MenuIcon")
     @State private var pulse = false
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -194,6 +196,11 @@ struct PhoneArt: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(lit ? AnyShapeStyle(LinearGradient(colors: [.blue, .cyan], startPoint: .bottomLeading, endPoint: .topTrailing)) : AnyShapeStyle(Color(white: 0.3)))
+                        .overlay {
+                            if lit, let wallpaper { Image(nsImage: wallpaper).resizable().scaledToFill() }
+                            else if lit, let logo = Self.logo { Image(nsImage: logo).renderingMode(.template).resizable().scaledToFit().foregroundStyle(.white).frame(width: 22, height: 22) }
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .padding(2.5)
                 }
                 .overlay(alignment: .top) { Circle().fill(.black).frame(width: 5, height: 5).padding(.top, 6) }

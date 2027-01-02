@@ -13,6 +13,9 @@ import Network
     @Published private(set) var battery: (level: Int, charging: Bool)?
     @Published private(set) var volumes: [Volume] = []
     @Published private(set) var recents: [RemoteFile] = []
+    /// The phone's home screen picture, kept while the app runs so a quick reconnect doesn't flash.
+    @Published private(set) var wallpaper: NSImage?
+    private var wallpaperId = -1, wallpaperPhone = ""
     /// Phones nearby that haven't said yes to this Mac.
     @Published private(set) var strangers: [FoundPhone] = []
     @Published private(set) var paired: [PairedPhone] = []
@@ -165,7 +168,24 @@ import Network
         }
         Task { if let v = try? await link.volumes(), self.link === link { volumes = v } }
         refreshRecents()
+        refreshWallpaper()
         lookForCable()
+    }
+
+    /// Also runs when the panel opens, so a new wallpaper shows up without reconnecting.
+    func refreshWallpaper() {
+        guard let link else { return }
+        if wallpaperPhone != link.phone.id { wallpaper = nil; wallpaperId = -1; wallpaperPhone = link.phone.id }
+        Task {
+            do {
+                let new = try await link.wallpaper(have: wallpaperId)
+                guard self.link === link, let data = new.data else { return }
+                wallpaper = NSImage(data: data); wallpaperId = wallpaper == nil ? -1 : new.id
+            } catch BridgeError.refused {
+                // None to show, or an older phone app. The logo stands in.
+                if self.link === link { wallpaper = nil; wallpaperId = -1 }
+            } catch {}
+        }
     }
 
     private func detached() {
